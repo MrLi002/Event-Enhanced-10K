@@ -1,0 +1,112 @@
+# ========== 完整且可直接运行的环境配置代码 ==========
+# 1. 创建并激活conda环境
+conda create -n stformer python=3.8 -y
+conda activate stformer
+source /etc/network_turbo
+
+# 2. 安装适配CUDA 11.8的Pytorch（核心修正：改用2.0.0+cu118）
+pip install torch==2.0.0+cu118 torchvision==0.15.1+cu118 torchaudio==2.0.1 --extra-index-url https://download.pytorch.org/whl/cu118 -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+unzip Event-init2.zip
+rm Event-init2.zip
+mv /root/autodl-tmp/Event-init2/work_dirs/config/conda.txt /root/autodl-tmp/Event-init2/work_dirs/config/checkpoints
+#cd /root/autodl-tmp/dataset
+
+# 3. 切换到STFormer代码根目录（加引号避免路径识别错误）
+cd "D:\postGraduate\code\project\Event-init2"
+
+# 4. 安装requirements.txt依赖
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 5. 验证环境
+python -c "import torch; print('Pytorch版本：', torch.__version__); print('GPU可用：', torch.cuda.is_available())"
+python -c "import numpy, cv2, skimage; print('所有依赖加载成功')"
+
+unset http_proxy && unset https_proxy
+
+
+# 激活环境
+conda activate stformer
+# 打开目录
+cd /root/autodl-tmp/Event-init2
+# 训练模型
+python tools/train.py configs/davis_config.py
+python tools/train.py configs/bs_ergb_config.py
+# 测试模型
+python tools/test.py configs/test_config.py --weights=work_dirs/bs_ergb_config/checkpoints/epoch_1.pth
+python tools/test.py configs/test_config.py --weights=work_dirs/davis_config/checkpoints/epoch_9.pth
+# 删除环境
+conda remove -n stformer --all -y
+# 删除文件夹
+rm -rf /root/autodl-tmp/Event-init2/dataset/bs_ergb/1_TEST
+# 接着训练
+python tools/train.py configs/bs_ergb_config.py --resume D:\Users\cxc\Desktop\LJH\STFormer-init\work_dirs\stformer_base_mid_color\checkpoints\epoch_11.pth
+python tools/train.py configs/bs_ergb_config.py --resume work_dirs/bs_ergb_config/checkpoints/epoch_0.pth
+# autodl服务器终端输入以下命令 安装打包相关软件
+apt-get update && apt-get install -y zip
+# 压缩文件
+zip -r result.zip /root/autodl-tmp/Event-init2/work_dirs/bs_ergb_config/checkpoints/*
+zip -r result.zip /root/autodl-tmp/Event-init2/work_dirs/davis_config/checkpoints/*
+
+
+mkdir -p /root/autodl-tmp/dataset/3_TRAINING && unzip /root/autodl-tmp/dataset/3_TRAINING.zip -d /root/autodl-tmp/dataset/3_TRAINING
+
+
+
+BS-ERGB/
+├── 1_TEST/   # Test set
+│   ├── acquarium_08/    # Video sequence
+│   │   ├── events/    # Aligned event data
+│   │   │   ├── 000000.npz
+│   │   │   ├── 000001.npz
+│   │   │   └── ...
+│   │   └── images/  # Video frames
+│   │       ├── 000000.png
+│   │       ├── 000001.png
+│   │       └── ...
+│   └── ...
+├── 2_VALIDATION/    # Validation set
+│   └── ...
+└── 3_TRAINING/    # Training set
+    └── ...
+
+
+1_TEST/   # Test set
+├── acquarium_08/    # Video sequence
+│   ├── events/    # Aligned event data
+│   │   ├── 000000.npz
+│   │   ├── 000001.npz
+│   └── ...
+│   └── images/  # Video frames
+│       ├── 000000.png
+│       ├── 000001.png
+│       └── ...
+
+
+
+
+3_TRAINING/   # Training set
+├── acquarium_08/    # Video sequence
+│   ├── events/    # Aligned event data
+│   │   ├── 000000.npz
+│   │   ├── 000001.npz
+│   └── ...
+│   └── images/  # Video frames
+│       ├── 000000.png
+│       ├── 000001.png
+│       └── ...
+
+
+python tools/preprocess_davis.py configs/bs_ergb_config.py --workers 8
+
+python tools/preprocess_davis.py configs/bs_ergb_config.py --workers 8 --overwrite
+
+python tools/train.py configs/bs_ergb_config.py --resume work_dirs/bs_ergb_config/checkpoints/epoch_9.pth --work_dir work_dirs/bs_ergb_config
+
+
+        self.skip_inds = {
+            'basket_09':[31, 32, 33, 34],
+
+        }
+
+数据集中的测试集包含一些错误数据，这里是对应的错误数据，在数据集读取的时候可以加进去吗
